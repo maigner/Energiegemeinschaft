@@ -225,40 +225,23 @@ export async function getActivationSources(db) {
 }
 
 /**
- * Pruefprotokoll je Zeitraum (metering_billingcheck): letzter Befund fuer
- * die Signal-Meldung bei Aenderung und die Markierung "abgerechnet".
+ * Vermerke je Zeitraum (metering_billingcheck): die Markierung
+ * "abgerechnet" und die letzte Nachforderung (summary.lastRequest).
  * @param {import('pg').Pool | import('pg').PoolClient} db
  * @param {string} periodStart
  * @param {string} periodEnd
- * @returns {Promise<null | { checkedAt: string | null, findingsHash: string | null, summary: any, billedAt: string | null, notifiedAt: string | null }>}
+ * @returns {Promise<null | { summary: any, billedAt: string | null }>}
  */
 export async function getBillingCheckRecord(db, periodStart, periodEnd) {
     const result = await db.query(
-        `SELECT checked_at, findings_hash, summary, billed_at, notified_at
+        `SELECT summary, billed_at
            FROM metering_billingcheck
           WHERE period_start = $1::date AND period_end = $2::date`,
         [periodStart, periodEnd]
     );
     const row = result.rows[0];
     if (!row) return null;
-    const iso = (/** @type {Date | null} */ v) => (v ? new Date(v).toISOString() : null);
-    return { checkedAt: iso(row.checked_at), findingsHash: row.findings_hash, summary: row.summary, billedAt: iso(row.billed_at), notifiedAt: iso(row.notified_at) };
-}
-
-/**
- * Befund speichern; `notified` stempelt zusaetzlich notified_at.
- * @param {import('pg').Pool | import('pg').PoolClient} db
- * @param {{ periodStart: string, periodEnd: string, findingsHash: string, summary: unknown, notified?: boolean }} data
- */
-export async function saveBillingCheckRecord(db, { periodStart, periodEnd, findingsHash, summary, notified = false }) {
-    await db.query(
-        `INSERT INTO metering_billingcheck (period_start, period_end, checked_at, findings_hash, summary, billed_at, notified_at)
-         VALUES ($1::date, $2::date, now(), $3, $4::jsonb, NULL, CASE WHEN $5 THEN now() END)
-         ON CONFLICT (period_start, period_end) DO UPDATE
-            SET checked_at = now(), findings_hash = EXCLUDED.findings_hash, summary = EXCLUDED.summary,
-                notified_at = CASE WHEN $5 THEN now() ELSE metering_billingcheck.notified_at END`,
-        [periodStart, periodEnd, findingsHash, JSON.stringify(summary), notified]
-    );
+    return { summary: row.summary, billedAt: row.billed_at ? new Date(row.billed_at).toISOString() : null };
 }
 
 /**
@@ -270,8 +253,8 @@ export async function saveBillingCheckRecord(db, { periodStart, periodEnd, findi
  */
 export async function setBillingCheckBilled(db, periodStart, periodEnd, billed) {
     await db.query(
-        `INSERT INTO metering_billingcheck (period_start, period_end, checked_at, findings_hash, summary, billed_at, notified_at)
-         VALUES ($1::date, $2::date, now(), '', NULL, CASE WHEN $3 THEN now() END, NULL)
+        `INSERT INTO metering_billingcheck (period_start, period_end, summary, billed_at)
+         VALUES ($1::date, $2::date, NULL, CASE WHEN $3 THEN now() END)
          ON CONFLICT (period_start, period_end) DO UPDATE
             SET billed_at = CASE WHEN $3 THEN now() ELSE NULL END`,
         [periodStart, periodEnd, billed]
@@ -279,26 +262,8 @@ export async function setBillingCheckBilled(db, periodStart, periodEnd, billed) 
 }
 
 /**
- * Zeitraeume mit Protokoll (fuer die Auswahl auf der Seite).
- * @param {import('pg').Pool | import('pg').PoolClient} db
- * @returns {Promise<{ periodStart: string, periodEnd: string, billedAt: string | null, checkedAt: string | null }[]>}
- */
-export async function listBillingCheckRecords(db) {
-    const result = await db.query(
-        `SELECT period_start::text AS period_start, period_end::text AS period_end, billed_at, checked_at
-           FROM metering_billingcheck ORDER BY period_start DESC LIMIT 12`
-    );
-    return result.rows.map((r) => ({
-        periodStart: r.period_start,
-        periodEnd: r.period_end,
-        billedAt: r.billed_at ? new Date(r.billed_at).toISOString() : null,
-        checkedAt: r.checked_at ? new Date(r.checked_at).toISOString() : null,
-    }));
-}
-
-/**
- * Letzte Nachforderung im Protokoll vermerken (summary.lastRequest), damit
- * die Seite zeigt, was wann angefordert wurde.
+ * Letzte Nachforderung vermerken (summary.lastRequest), damit die Seite
+ * zeigt, was wann angefordert wurde.
  * @param {import('pg').Pool | import('pg').PoolClient} db
  * @param {string} periodStart
  * @param {string} periodEnd
@@ -306,8 +271,8 @@ export async function listBillingCheckRecords(db) {
  */
 export async function noteBillingRequest(db, periodStart, periodEnd, info) {
     await db.query(
-        `INSERT INTO metering_billingcheck (period_start, period_end, checked_at, findings_hash, summary, billed_at, notified_at)
-         VALUES ($1::date, $2::date, now(), '', jsonb_build_object('lastRequest', $3::jsonb), NULL, NULL)
+        `INSERT INTO metering_billingcheck (period_start, period_end, summary, billed_at)
+         VALUES ($1::date, $2::date, jsonb_build_object('lastRequest', $3::jsonb), NULL)
          ON CONFLICT (period_start, period_end) DO UPDATE
             SET summary = COALESCE(metering_billingcheck.summary, '{}'::jsonb) || jsonb_build_object('lastRequest', $3::jsonb)`,
         [periodStart, periodEnd, JSON.stringify(info)]

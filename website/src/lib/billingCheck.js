@@ -1,13 +1,10 @@
 // Bewertung der Abrechnungspruefung, ohne DB und ohne SvelteKit (Tests:
 // src/lib/billingCheck.test.js). Die Zahlen kommen aus
-// src/lib/server/db/energy/billingCheck.js, die Seite /board/energy/pruefung
-// und der Cron checkBillingReadiness verwenden dieselbe Bewertung.
+// src/lib/server/db/energy/billingCheck.js, bewertet wird beim Aufruf der
+// Seite /board/energy/pruefung.
 
 /** Erzeugung gilt als vollstaendig zugeteilt, wenn Erzeugung und Zuteilung um weniger als das abweichen (kWh). */
 export const ALLOCATION_TOLERANCE_KWH = 0.01;
-
-/** Tage nach Quartalsende, ab denen eine offene Pruefung angemahnt wird. */
-export const REMINDER_DAYS_AFTER_PERIOD = 14;
 
 const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
 
@@ -221,46 +218,6 @@ export const nachforderungText = (evaluation) =>
         .filter((p) => p.missingDays.length > 0)
         .map((p) => `${p.identifier}\t${p.memberName}\t${p.missingRanges}`)
         .join('\n');
-
-/**
- * Stabiler Fingerabdruck des Befunds: aendert er sich, meldet der Cron.
- * Fehlende Tage, L3-Tage, Fensterwidersprueche und die Zuteilung gehen
- * ein, Zeitstempel nicht.
- * @param {BillingEvaluation} evaluation
- */
-export const findingsFingerprint = (evaluation) =>
-    JSON.stringify({
-        gaps: evaluation.points
-            .filter((p) => p.missingDays.length || p.l3Days.length)
-            .map((p) => [p.identifier, p.missingDays, p.l3Days]),
-        activation: evaluation.activation.mismatches.map((r) => [r.identifier, r.problems]),
-        missingInPodlist: evaluation.activation.missingInPodlist.map((r) => r.identifier),
-        allocationOk: evaluation.totals.allocationOk,
-    });
-
-/**
- * Kurztext fuer Signal.
- * @param {BillingEvaluation} evaluation
- * @param {{ reminder?: boolean, url?: string }} [options]
- */
-export const signalSummary = (evaluation, { reminder = false, url = 'https://ischlstrom.org/board/energy/pruefung' } = {}) => {
-    const c = evaluation.counts;
-    const lines = [
-        `${reminder ? 'Erinnerung: ' : ''}Abrechnungsprüfung ${evaluation.period.label}: ${evaluation.overall === 'gruen' ? 'grün' : evaluation.overall === 'gelb' ? 'gelb' : 'rot'}`,
-        `${c.points} Zählpunkte, ${c.ok} ok, ${c.gaps} mit Lücken (${c.missingDays} Tage), ${c.noData} ohne Daten, ${c.l3} mit L3-Werten`,
-    ];
-    if (!evaluation.totals.allocationOk) {
-        lines.push(`Zuteilung weicht ab: Erzeugung minus Zuteilung ${evaluation.totals.allocationDiff.toFixed(3)} kWh`);
-    }
-    if (evaluation.activation.mismatches.length) {
-        lines.push(`${evaluation.activation.mismatches.length} Zählpunkte mit widersprüchlichen Aktivierungsfenstern`);
-    }
-    if (evaluation.activation.missingInPodlist.length) {
-        lines.push(`${evaluation.activation.missingInPodlist.length} aktive Zählpunkte fehlen in der Podlist`);
-    }
-    lines.push(url);
-    return lines.join('\n');
-};
 
 /**
  * Anfrage an EEG-Faktura `POST /meteringpoint/syncenergy` fuer die fehlenden

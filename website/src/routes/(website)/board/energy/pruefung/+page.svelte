@@ -47,7 +47,7 @@
     <Heading tag="h4" class="mb-2">Abrechnungsprüfung {ev.period.label}</Heading>
     <p class="mb-4 text-sm text-gray-700 dark:text-gray-300">
         Datenstand aus dem täglichen EEG-Faktura-Import (05:00), Aktivierungsfenster aus Stammdaten, Podlist und
-        Energystore. Der Vorstand bekommt per Signal eine Nachricht, wenn sich der Befund des offenen Quartals ändert.
+        Energystore. Geprüft wird bei jedem Aufruf dieser Seite.
     </p>
 
     <div class="mb-6 flex flex-wrap items-end gap-6 text-sm">
@@ -107,10 +107,6 @@
                     <input type="hidden" name="billed" value="true" />
                     <Button type="submit" size="xs" color="green">Als abgerechnet markieren</Button>
                 </form>
-                <span class="text-xs">Danach meldet Signal zu diesem Zeitraum nichts mehr.</span>
-            {/if}
-            {#if data.record?.checkedAt}
-                <span class="text-xs">Letzter Cron-Lauf {dateTime(data.record.checkedAt)}.</span>
             {/if}
         </div>
     </div>

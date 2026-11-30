@@ -111,17 +111,13 @@ class EnergyForecast(models.Model):
 
 
 class BillingCheck(models.Model):
-    """Pruefprotokoll der Abrechnungspruefung je Zeitraum (website:
-    /board/energy/pruefung, Cron checkBillingReadiness). findings_hash ist
-    der Fingerabdruck des letzten Befunds (Signal nur bei Aenderung),
-    billed_at die Markierung "abgerechnet" durch den Vorstand."""
+    """Vermerke der Abrechnungspruefung je Zeitraum (website:
+    /board/energy/pruefung): billed_at ist die Markierung "abgerechnet"
+    durch den Vorstand, summary.lastRequest die letzte Nachforderung."""
     period_start = models.DateField()
     period_end = models.DateField()
-    checked_at = models.DateTimeField()
-    findings_hash = models.CharField(max_length=64, blank=True, default="")
     summary = models.JSONField(null=True, blank=True)
     billed_at = models.DateTimeField(null=True, blank=True)
-    notified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [

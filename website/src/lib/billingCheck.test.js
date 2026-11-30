@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     lastFullQuarter, quarterPeriod, periodFromParams, dayRanges, evaluatePoint, evaluateActivation,
-    evaluate, nachforderungText, findingsFingerprint, buildSyncRequest,
+    evaluate, nachforderungText, buildSyncRequest,
 } from './billingCheck.js';
 
 const point = (overrides = {}) => ({
@@ -56,7 +56,7 @@ test('evaluateActivation compares concrete dates and open ends', () => {
     assert.deepEqual(missingSource.problems, []);
 });
 
-test('evaluate overall, nachforderung and fingerprint', () => {
+test('evaluate overall and nachforderung', () => {
     const input = {
         period: quarterPeriod(2026, 3),
         points: [point(), point({ identifier: 'AT0030000000000000000000000000002', memberName: 'Zwei', missingCount: 10, missingDays: ['2026-07-01', '2026-07-02'] })],
@@ -68,9 +68,7 @@ test('evaluate overall, nachforderung and fingerprint', () => {
     assert.equal(ev.counts.gaps, 1);
     assert.equal(ev.totals.allocationOk, true);
     assert.equal(nachforderungText(ev), 'AT0030000000000000000000000000002\tZwei\t01.07. bis 02.07.');
-    const fp1 = findingsFingerprint(ev);
-    const fp2 = findingsFingerprint(evaluate({ ...input, totals: { ...input.totals, allocated: 50 } }));
-    assert.notEqual(fp1, fp2);
+    assert.equal(evaluate({ ...input, totals: { ...input.totals, allocated: 50 } }).totals.allocationOk, false);
     const green = evaluate({ ...input, points: [point()] });
     assert.equal(green.overall, 'gruen');
     const yellow = evaluate({ ...input, points: [point({ l3Count: 1, l3Days: ['2026-07-01'] })] });

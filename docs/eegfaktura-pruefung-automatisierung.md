@@ -6,6 +6,13 @@ den Energiedaten-Import auf s1 (`notebooks/energyData/eegfaktura_import.py`,
 (`website/src/lib/server/nextcloud/members/memberdata.js`) und ein neues
 Vorstands-Dashboard `/board/energy/pruefung`.
 
+**Nachtrag 2026-11-30:** Die tägliche Prüfung um 06:10 mit Signal-Meldung
+(Stufe 2, Abschnitt "Signal") ist wieder entfernt, sie wird nicht mehr
+gebraucht. Die Seite `/board/energy/pruefung` prüft beim Aufruf, die
+Nachforderung und die Markierung "abgerechnet" bleiben. Aus
+`metering_billingcheck` sind `checked_at`, `findings_hash` und `notified_at`
+gestrichen (Migration `metering 0009`, nach dem Website-Deploy anwenden).
+
 **Umsetzungsstand (2026-11-01, Abend):** Stufen 1 bis 5 und der lokale Teil
 von Stufe 7 sind gebaut, Stufe 6 ist geprüft und derzeit nicht möglich.
 Abweichungen vom Plan: die Podlist liegt als eine Zeile je Aktivierungsfenster
@@ -150,12 +157,12 @@ Seite `/board/energy/pruefung` ("Abrechnungsprüfung"):
   fehlende Tage, L3-Tage), Nachforderung (kopierbarer Textblock, ein
   Zählpunkt je Zeile), Summen und Zuteilungsdifferenz, Stammdaten
   (Stufe 3), Aktivierungsfenster (Stufe 5).
-- Markierung "abgerechnet am" je Zeitraum, damit die Signal-Meldung
-  (unten) weiß, welcher Zeitraum offen ist. Tabelle
-  `metering_billingcheck` (`metering 0007`): `period_start`, `period_end`,
-  `checked_at`, `findings_hash`, `summary` (jsonb), `billed_at`.
+- Markierung "abgerechnet am" je Zeitraum. Tabelle
+  `metering_billingcheck` (`metering 0007`, verkleinert mit `0009`):
+  `period_start`, `period_end`, `summary` (jsonb), `billed_at`.
 
-Signal (`website/src/lib/server/mail/notifications/billingCheckAlerts.js`,
+Signal (entfernt am 2026-11-30; war
+`website/src/lib/server/mail/notifications/billingCheckAlerts.js`,
 Cron in `hooks.server.js` täglich 06:10, nach dem Import um 05:00):
 
 - Prüft den offenen Zeitraum (letztes volles Quartal, solange `billed_at`
@@ -279,9 +286,7 @@ Das Backend hat ein Paket `energyrequest` und Prozess-Endpoints
 EDA-Nachforderung ("Energiedaten anfordern") je Zählpunkt und Zeitraum aus,
 und akzeptiert er Tagesbereiche. Wenn ja: Knopf "Nachforderung senden" auf
 der Prüfungsseite, der genau die fehlenden Tage je Zählpunkt anfordert und
-den Zeitpunkt in `metering_billingcheck.summary` vermerkt, damit die
-Signal-Meldung eine offene Nachforderung von einer neuen Lücke
-unterscheidet. Wenn nein: der kopierbare Block aus Stufe 2 bleibt.
+den Zeitpunkt in `metering_billingcheck.summary` vermerkt. Wenn nein: der kopierbare Block aus Stufe 2 bleibt.
 
 ### Stufe 7: Upstream und Rückbau von eeg-tools (laufend)
 
@@ -302,11 +307,11 @@ unterscheidet. Wenn nein: der kopierbare Block aus Stufe 2 bleibt.
 ## Neuer Standardablauf nach Stufe 1 bis 4
 
 1. Nichts herunterladen. Der Import holt um 04:40 die Stammdaten und um
-   05:00 die Energiedaten; um 06:10 läuft die Prüfung. Die Podlist vor
+   05:00 die Energiedaten. Die Podlist vor
    der Abrechnung in EEG-Faktura anfordern; die Mail landet im Postfach
    (Stufe 5, Weg 3) oder der Anhang wird auf der Prüfungsseite hochgeladen.
-2. Signal meldet, wenn sich der Befund für das offene Quartal ändert, und
-   erinnert 14 Tage nach Quartalsende, solange die Prüfung nicht grün ist.
+2. Vor der Abrechnung `/board/energy/pruefung` öffnen: die Seite prüft den
+   Zeitraum beim Aufruf (keine tägliche Signal-Meldung mehr, seit 2026-11-30).
 3. Auf `/board/energy/pruefung` die Nachforderung kopieren (oder ab Stufe 6
    senden), in EEG-Faktura auslösen. Stammdatenfehler in EEG-Faktura
    korrigieren; der nächste Import zieht sie nach.

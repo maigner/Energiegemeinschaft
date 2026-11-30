@@ -1,10 +1,24 @@
 import { fail } from '@sveltejs/kit';
 import { middlewareDbPool } from '$lib/server/db/db';
 import { env } from '$env/dynamic/private';
-import { getBillingCheckRecord, setBillingCheckBilled, listBillingCheckRecords, noteBillingRequest } from '$lib/server/db/energy/billingCheck';
+import {
+    getPointChecks, getPeriodTotals, getActivationSources, getBillingCheckRecord, setBillingCheckBilled, noteBillingRequest,
+} from '$lib/server/db/energy/billingCheck';
 import { eegfakturaConfigFromEnv, sendSyncEnergy } from '$lib/server/eegfaktura/syncEnergy';
-import { evaluatePeriod } from '$lib/server/mail/notifications/billingCheckAlerts';
-import { periodFromParams, nachforderungText, quarterPeriod, todayVienna, lastFullQuarter, buildSyncRequest } from '$lib/billingCheck';
+import { evaluate, periodFromParams, nachforderungText, quarterPeriod, todayVienna, lastFullQuarter, buildSyncRequest } from '$lib/billingCheck';
+
+/**
+ * Bewertung eines Zeitraums aus dem aktuellen Datenstand der DB.
+ * @param {{ start: string, end: string, label: string }} period
+ */
+const evaluatePeriod = async (period) => {
+    const [points, totals, activation] = await Promise.all([
+        getPointChecks(middlewareDbPool, period.start, period.end),
+        getPeriodTotals(middlewareDbPool, period.start, period.end),
+        getActivationSources(middlewareDbPool),
+    ]);
+    return evaluate({ period, points, totals, activation });
+};
 
 /** Die letzten acht Quartale fuer die Auswahl, das juengste volle zuerst. */
 const quarterChoices = () => {
@@ -33,16 +47,14 @@ export async function load({ url }) {
         bis: url.searchParams.get('bis'),
     };
     const period = periodFromParams(params);
-    const [evaluation, record, records] = await Promise.all([
+    const [evaluation, record] = await Promise.all([
         evaluatePeriod(period),
         getBillingCheckRecord(middlewareDbPool, period.start, period.end),
-        listBillingCheckRecords(middlewareDbPool),
     ]);
     return {
         evaluation,
         nachforderung: nachforderungText(evaluation),
         record,
-        records,
         quarters: quarterChoices(),
         selected: params,
     };

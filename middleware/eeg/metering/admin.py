@@ -25,4 +25,4 @@ class EnergyForecastAdmin(admin.ModelAdmin):
 
 @admin.register(BillingCheck)
 class BillingCheckAdmin(admin.ModelAdmin):
-    list_display = ("period_start", "period_end", "checked_at", "billed_at", "notified_at")
+    list_display = ("period_start", "period_end", "billed_at")
