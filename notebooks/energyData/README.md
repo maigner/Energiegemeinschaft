@@ -68,8 +68,8 @@ Verhalten:
 - Nach dem Schreiben holt der Lauf einmal die Metadaten des Energystores
   und schreibt `periodBegin`/`periodEnd` je Zählpunkt nach
   `members_measurementpoint.store_period_begin/_end` (`--no-metadata`
-  unterdrückt das); die Abrechnungsprüfung der Website vergleicht sie mit
-  Masterdata und Podlist.
+  unterdrückt das). Die Website liest beides derzeit nicht mehr (die
+  Abrechnungsprüfung `/board/energy/pruefung` ist seit 2026-11-30 entfernt).
 
 ## Täglich: `eegfaktura_masterdata.py`
 

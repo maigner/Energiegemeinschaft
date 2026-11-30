@@ -1,8 +1,8 @@
 # eegfaktura-checker
 
 Prüft die EEG-Faktura-Exporte (Masterdata, ZP-Podlist, Energy-Report) vor der
-Abrechnung. Der Checker ist der Offline-Rückfall zur Prüfungsseite der Website
-und die Kommandozeile zur Bibliothek `eegfaktura-datalib`.
+Abrechnung. Die Prüfungsseite der Website ist seit 2026-11-30 entfernt, der
+Checker ist die Kommandozeile zur Bibliothek `eegfaktura-datalib`.
 
 ## Aufruf
 

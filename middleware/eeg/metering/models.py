@@ -36,7 +36,6 @@ class Measurement(models.Model):
     # Qualitaetskennzeichen der Lieferung (qov des Energystores): 1 = L1
     # gemessen, 2 = L2 Ersatzwert, 3 = L3 unsicher/hochgerechnet, 0 =
     # unbekannt; NULL fuer Werte vor November 2026 und aus dem Excel-Import.
-    # Grundlage der Abrechnungspruefung (website: db/energy/billingCheck.js).
     quality = models.SmallIntegerField(null=True, blank=True)
     def __str__(self):
         return f"{self.meter_code}: {self.value}"
@@ -108,25 +107,6 @@ class EnergyForecast(models.Model):
     
     
     
-
-
-class BillingCheck(models.Model):
-    """Vermerke der Abrechnungspruefung je Zeitraum (website:
-    /board/energy/pruefung): billed_at ist die Markierung "abgerechnet"
-    durch den Vorstand, summary.lastRequest die letzte Nachforderung."""
-    period_start = models.DateField()
-    period_end = models.DateField()
-    summary = models.JSONField(null=True, blank=True)
-    billed_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['period_start', 'period_end'], name='unique_billingcheck_period'),
-        ]
-        ordering = ["-period_start"]
-
-    def __str__(self):
-        return f"Abrechnungspruefung {self.period_start} bis {self.period_end}"
 
 
 class MonthImport(models.Model):

@@ -223,8 +223,7 @@ export const upsertMeasurementPointsFromSpreadsheet = async (rows) => {
             }
             const memberId = memberResult.rows[0].id;
 
-            // Aktivierungsfenster und Tarif fuer die Abrechnungspruefung
-            // (db/energy/billingCheck.js); Datumszellen kommen als Excel-Serial,
+            // Aktivierungsfenster und Tarif; Datumszellen kommen als Excel-Serial,
             // ein offenes Ende (31.12.2999) wird als NULL gespeichert
             const result = await sql.query(`
         INSERT INTO members_measurementpoint (

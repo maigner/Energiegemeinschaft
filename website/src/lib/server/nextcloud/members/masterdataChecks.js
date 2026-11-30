@@ -69,8 +69,8 @@ const isOpenEnd = (isoDate) => Number(isoDate.slice(0, 4)) >= OPEN_END_YEAR;
 /**
  * Zelle `deaktiviert` als JJJJ-MM-TT; leer oder ein offenes Ende (Jahr 2999
  * oder 9999, so schreibt es der Export) ergibt null. Der Import speichert
- * damit dasselbe wie eegfaktura_masterdata.py aus der API, sonst meldet die
- * Abrechnungspruefung nach jedem Sheet-Import widerspruechliche Enden.
+ * damit dasselbe wie eegfaktura_masterdata.py aus der API, sonst wechselt
+ * das Ende mit jedem Sheet-Import zwischen NULL und 31.12.2999.
  * @param {unknown} cell
  * @returns {string | null}
  */

@@ -5,9 +5,8 @@ Das Backend liefert unter `GET /api/master/masterdata` (Basic-Auth wie der
 Energystore; Header `X-Tenant`) je Teilnehmer die
 Zählpunkte mit Status, Richtung und Aktivierungsfenster (`activeSince`,
 `inactiveSince`). Diese Werte landen in `members_measurementpoint`
-(`status`, `type`, `activated_at`, `deactivated_at`), damit die
-Abrechnungsprüfung der Website (`/board/energy/pruefung`) ohne Excel-Export
-mit aktuellen Fenstern rechnet.
+(`status`, `type`, `activated_at`, `deactivated_at`), damit Status und
+Fenster in der DB ohne Excel-Export aktuell bleiben.
 
 Was die API nicht liefert: E-Mail, Adresse, Tarifname. Neue Mitglieder und
 Tarife kommen deshalb weiter über das Masterdata-Sheet (Nextcloud, Import

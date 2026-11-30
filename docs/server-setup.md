@@ -579,9 +579,9 @@ auch fuer Updates der Python-Skripte):
   `metering_energyforecast`; Laeufe werden nie ueberschrieben.
 - **Qualitaet und Fenster**: seit November 2026 schreibt der Import das
   Kennzeichen `qov` nach `metering_measurement.quality` und nach dem Lauf die
-  Energystore-Fenster je Zaehlpunkt (`store_period_begin/_end`); Grundlage
-  der Abrechnungspruefung `/board/energy/pruefung` (rechnet beim Aufruf der
-  Seite; der taegliche Cron mit Signal-Meldung ist seit 2026-11-30 entfernt).
+  Energystore-Fenster je Zaehlpunkt (`store_period_begin/_end`). Die
+  Abrechnungspruefung der Website, die beides las, ist seit 2026-11-30
+  entfernt (Seite und Cron); die Daten werden weiter geschrieben.
 - **Stammdaten-Fenster**: **`eegfaktura-masterdata.timer`** (taeglich 04:40)
   -> `/usr/local/sbin/eegfaktura-masterdata.sh` als `eegimport`, holt
   `GET /api/master/masterdata` (Basic-Auth, gleiche Zugangsdaten) und

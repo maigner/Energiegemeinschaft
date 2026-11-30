@@ -6,12 +6,18 @@ den Energiedaten-Import auf s1 (`notebooks/energyData/eegfaktura_import.py`,
 (`website/src/lib/server/nextcloud/members/memberdata.js`) und ein neues
 Vorstands-Dashboard `/board/energy/pruefung`.
 
-**Nachtrag 2026-11-30:** Die tägliche Prüfung um 06:10 mit Signal-Meldung
-(Stufe 2, Abschnitt "Signal") ist wieder entfernt, sie wird nicht mehr
-gebraucht. Die Seite `/board/energy/pruefung` prüft beim Aufruf, die
-Nachforderung und die Markierung "abgerechnet" bleiben. Aus
-`metering_billingcheck` sind `checked_at`, `findings_hash` und `notified_at`
-gestrichen (Migration `metering 0009`, nach dem Website-Deploy anwenden).
+**Nachtrag 2026-11-30:** Die Abrechnungsprüfung der Website ist wieder
+entfernt, sie wird nicht mehr gebraucht: zuerst die tägliche Prüfung um 06:10
+mit Signal-Meldung, dann auch die Seite `/board/energy/pruefung` samt
+`billingCheck.js` (Bewertung und SQL), dem Formular "Nachforderung direkt
+senden" (`lib/server/eegfaktura/syncEnergy.js`) und der Tabelle
+`metering_billingcheck` (Migrationen `metering 0009` und `0010`, nach dem
+Website-Deploy anwenden). Was unten zu Stufe 2 und 6 und im Abschnitt "Neuer
+Standardablauf" steht, beschreibt den Stand davor und gilt nicht mehr. Es
+bleiben: die Stammdaten-Prüfungen und die Podlist-Abweichungen auf
+`/board/members/import` (Stufe 3 und 5), der tägliche Stammdaten-Abruf
+(Stufe 4), die Spalten `quality` und `store_period_begin/_end`, die der Import
+weiter schreibt, und der Checker in `eeg-tools/` für die Excel-Exporte.
 
 **Umsetzungsstand (2026-11-01, Abend):** Stufen 1 bis 5 und der lokale Teil
 von Stufe 7 sind gebaut, Stufe 6 ist geprüft und derzeit nicht möglich.

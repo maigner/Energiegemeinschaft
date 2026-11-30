@@ -28,8 +28,7 @@ Viertelstundenwerte kommen direkt aus dem Energystore von EEG-Faktura
   und werden übersprungen (keine Messwerte).
 - `qov` ist das Qualitätskennzeichen je Wert (1 = L1, 2 = L2, 3 = L3,
   0 = unbekannt); es landet in `metering_measurement.quality` (NULL für
-  Altdaten), damit die Abrechnungsprüfung der Website L3-Werte und Lücken
-  aus der DB lesen kann.
+  Altdaten), damit L3-Werte und Lücken aus der DB lesbar sind.
 - Der Basic-Auth-Header ist Standard-Base64 (RFC 7617). Bis Energystore
   1.8 dekodierte der Server URL-sicher, seit 1.9.0 (31.10.2026) nur noch
   Standard: URL-sicher kodierte Zugangsdaten mit `-`/`_` bekommen 403.
@@ -481,8 +480,8 @@ def upsert_rows(conn, rows: dict[tuple[int, int, datetime], Value]) -> WriteStat
 
 def update_store_windows(conn, meta: dict) -> int:
     """Aktivierungsfenster laut Energystore (periodBegin/periodEnd je
-    Zählpunkt) in members_measurementpoint.store_period_begin/_end schreiben;
-    eine Quelle für den Vergleich der Fenster in der Abrechnungsprüfung."""
+    Zählpunkt) in members_measurementpoint.store_period_begin/_end schreiben
+    (Vergleichsquelle neben Masterdata und Podlist)."""
     updates = []
     for metering_point, entry in meta.items():
         if not isinstance(entry, dict) or not entry.get("periodBegin"):
