@@ -204,3 +204,29 @@ export async function relayMemberMail(recipientEmail, subject, html, text, attac
         attachments: attachments
     });
 }
+
+// Einzelnes Anschreiben an ein Mitglied, das der Vorstand von Hand ausloest
+// (z. B. abgelehnter Zaehlpunkt, /board/members/invalid): HTML plus
+// Textfassung, immer mit cc an info@ischlstrom.org, damit das Postfach
+// zeigt, was hinausging, und Antworten dort im Verlauf landen. Wirft bei
+// Versandfehler - der Aufrufer vermerkt den Versand erst danach.
+export async function relayMemberNotice(recipientEmail, subject, html, text) {
+    let transporter = nodemailer.createTransport({
+        host: SMTP_ENDPOINT,
+        port: SMTP_TLS_PORT,
+        secure: true, // use TLS
+        auth: {
+            user: SMTP_USER,
+            pass: SMTP_PWD,
+        },
+    });
+
+    await transporter.sendMail({
+        from: `"EEG ISCHLSTROM" <info@ischlstrom.org>`,
+        to: recipientEmail,
+        cc: "info@ischlstrom.org",
+        subject: subject,
+        html: html,
+        text: text
+    });
+}

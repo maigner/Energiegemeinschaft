@@ -19,6 +19,7 @@ export const NEW_WITHIN_DAYS = 7;
 export const DETAIL_MAX_AGE_DAYS = 365;
 
 const IMPORT_PAGE_URL = 'https://ischlstrom.org/board/members/import';
+const INVALID_PAGE_URL = 'https://ischlstrom.org/board/members/invalid';
 
 const TYPE_LABEL = { CONSUMPTION: 'Verbrauch', GENERATION: 'Erzeugung' };
 
@@ -134,6 +135,7 @@ export function buildStuckMeterPointDigest(rows, { stationless = 0 } = {}) {
         '  INIT     in EEG-Faktura angelegt, Anmeldung beim Netzbetreiber nicht gestartet',
         '  PENDING  Anmeldung läuft, die Datenfreigabe des Mitglieds im eService-Portal fehlt',
         '  INVALID  Anmeldung fehlgeschlagen, Zählpunktnummer und Inhaber prüfen',
+        `           Anschreiben an das Mitglied: ${INVALID_PAGE_URL}`,
     );
 
     if (stationless > 0) {

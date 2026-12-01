@@ -212,6 +212,9 @@ class MeasurementPoint(models.Model):
     status=models.CharField(max_length=20)
     welcome_message_sent_at = models.DateTimeField(null=True, default=None)
     activation_reminder_sent_at = models.DateTimeField(null=True, default=None)
+    # Anschreiben "Zaehlpunkt abgelehnt" (Status INVALID), vom Vorstand je
+    # Mitglied auf /board/members/invalid ausgeloest; NULL = nie verschickt
+    invalid_notice_sent_at = models.DateTimeField(null=True, blank=True)
     # Aktivierungsfenster und Tarif laut EEG-Faktura-Masterdata-Sheet
     # (Spalten aktiviert, deaktiviert, Zp. Tarifname; Import der Website)
     activated_at = models.DateField(null=True, blank=True)

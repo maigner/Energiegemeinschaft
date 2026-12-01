@@ -1,7 +1,8 @@
 // Pruefungen am Mitgliederbestand, die nicht aus dem Masterdata-Sheet,
 // sondern aus der DB kommen: haengende Zaehlpunkte (Wochenmeldung an den
-// Vorstand, mail/notifications/stuckMeterPoints.js) und Mitglieder ohne
-// Trafostation (Hinweis auf /board/members/import).
+// Vorstand, mail/notifications/stuckMeterPoints.js), Mitglieder ohne
+// Trafostation (Hinweis auf /board/members/import) und Mitglieder mit
+// abgelehntem Zaehlpunkt (Anschreiben von /board/members/invalid).
 
 import { middlewareDbConnection } from "$lib/server/db/db";
 
@@ -70,6 +71,67 @@ export const getActiveMembersWithoutStation = async () => {
             ORDER BY m.identifier
         `);
         return result.rows;
+    } finally {
+        sql.release();
+    }
+};
+
+/**
+ * Mitglieder mit mindestens einem abgelehnten Zaehlpunkt (Status INVALID),
+ * je Mitglied eine Zeile mit allen abgelehnten Zaehlpunkten. Zuerst die
+ * Mitglieder, die noch gar nicht teilnehmen, darin der juengste Beitritt
+ * zuerst. noticeSentAt: wann das Anschreiben fuer den Zaehlpunkt hinausging
+ * (members_measurementpoint.invalid_notice_sent_at, Migration 0044).
+ *
+ * @param {number | null} [memberNumber]  nur dieses Mitglied (Versand-Aktion)
+ * @returns {Promise<{ memberNumber: number, name: string | null, email: string | null,
+ *                     memberSince: string | null, hasActivePoint: boolean,
+ *                     points: { id: number, identifier: string, type: string | null, noticeSentAt: string | null }[] }[]>}
+ */
+export const getMembersWithInvalidPoints = async (memberNumber = null) => {
+    const sql = await middlewareDbConnection();
+    try {
+        const result = await sql.query(`
+            SELECT
+                m.identifier AS "memberNumber",
+                m.name,
+                m.email,
+                TO_CHAR(m.member_since, 'YYYY-MM-DD') AS "memberSince",
+                EXISTS (
+                    SELECT 1 FROM members_measurementpoint a
+                    WHERE a.member_id = m.id AND a.status = 'ACTIVE'
+                ) AS "hasActivePoint",
+                json_agg(json_build_object(
+                    'id', mp.id,
+                    'identifier', mp.identifier,
+                    'type', mp.type,
+                    'noticeSentAt', mp.invalid_notice_sent_at
+                ) ORDER BY mp.type, mp.identifier) AS points
+            FROM members_member m
+            JOIN members_measurementpoint mp ON mp.member_id = m.id
+            WHERE mp.status = 'INVALID'
+            AND ($1::int IS NULL OR m.identifier = $1::int)
+            GROUP BY m.id
+            ORDER BY "hasActivePoint", m.member_since DESC NULLS LAST, m.identifier
+        `, [memberNumber]);
+        return result.rows;
+    } finally {
+        sql.release();
+    }
+};
+
+/**
+ * Anschreiben "Zaehlpunkt abgelehnt" als verschickt vermerken.
+ * @param {number[]} pointIds  members_measurementpoint.id
+ */
+export const markInvalidNoticeSent = async (pointIds) => {
+    const sql = await middlewareDbConnection();
+    try {
+        await sql.query(`
+            UPDATE members_measurementpoint
+            SET invalid_notice_sent_at = NOW()
+            WHERE id = ANY($1::bigint[]) AND status = 'INVALID'
+        `, [pointIds]);
     } finally {
         sql.release();
     }

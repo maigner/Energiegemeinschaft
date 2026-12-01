@@ -93,6 +93,11 @@
         </div>
     {/if}
 
+    <p class="mb-6 text-sm text-gray-700 dark:text-gray-300">
+        Vom Netzbetreiber abgelehnte Zählpunkte (INVALID):
+        <a href="/board/members/invalid" class="text-green-700 underline dark:text-green-400">Mitglieder anschreiben</a>
+    </p>
+
     {#if data.stationless.length > 0}
         <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             <p class="mb-1 font-semibold">
