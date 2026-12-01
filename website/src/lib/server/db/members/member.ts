@@ -514,6 +514,8 @@ export const getMembersWithPendingMeasurementPointsForFirstReminder = async () =
     JOIN members_measurementpoint mp
       ON mp.member_id = m.id
     WHERE mp.status = 'PENDING'
+    -- vom Vorstand als nicht mehr relevant markiert: keine Erinnerung
+    AND mp.notifications_muted_at IS NULL
     and mp.activation_reminder_sent_at IS NULL
     AND m.member_since < CURRENT_DATE - INTERVAL '7 days'
     ORDER BY m.member_since DESC;
@@ -575,6 +577,7 @@ export const getMembersWithPendingMeasurementPointsForSecondReminder = async () 
         JOIN members_measurementpoint mp
           ON mp.member_id = m.id
         WHERE mp.status = 'PENDING'
+        AND mp.notifications_muted_at IS NULL
         AND mp.activation_reminder_sent_at < NOW() - INTERVAL '7 days'
         ORDER BY mp.activation_reminder_sent_at DESC;
     `);

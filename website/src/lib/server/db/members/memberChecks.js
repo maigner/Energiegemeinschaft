@@ -12,6 +12,8 @@ import { middlewareDbConnection } from "$lib/server/db/db";
  * Zaehlpunkt seinen Status hat, steht nirgends; das Beitrittsdatum ist die
  * Naeherung, die auch die Erinnerung an das Mitglied verwendet. Ein spaeter
  * ergaenzter Zaehlpunkt eines alten Mitglieds wird deshalb sofort gemeldet.
+ * Als nicht mehr relevant markierte Zaehlpunkte (notifications_muted_at)
+ * fehlen.
  *
  * @param {number} afterDays
  */
@@ -36,6 +38,7 @@ export const getStuckMeasurementPoints = async (afterDays) => {
             FROM members_member m
             JOIN members_measurementpoint mp ON mp.member_id = m.id
             WHERE mp.status IN ('INIT', 'PENDING', 'INVALID')
+            AND mp.notifications_muted_at IS NULL
             AND (m.member_since IS NULL OR m.member_since < CURRENT_DATE - $1::int)
             ORDER BY m.member_since DESC NULLS LAST, m.identifier, mp.type, mp.identifier
         `, [afterDays]);
@@ -82,6 +85,8 @@ export const getActiveMembersWithoutStation = async () => {
  * Mitglieder, die noch gar nicht teilnehmen, darin der juengste Beitritt
  * zuerst. noticeSentAt: wann das Anschreiben fuer den Zaehlpunkt hinausging
  * (members_measurementpoint.invalid_notice_sent_at, Migration 0044).
+ * Als nicht mehr relevant markierte Zaehlpunkte fehlen, sie stehen damit
+ * auch nicht im Anschreiben.
  *
  * @param {number | null} [memberNumber]  nur dieses Mitglied (Versand-Aktion)
  * @returns {Promise<{ memberNumber: number, name: string | null, email: string | null,
@@ -110,6 +115,7 @@ export const getMembersWithInvalidPoints = async (memberNumber = null) => {
             FROM members_member m
             JOIN members_measurementpoint mp ON mp.member_id = m.id
             WHERE mp.status = 'INVALID'
+            AND mp.notifications_muted_at IS NULL
             AND ($1::int IS NULL OR m.identifier = $1::int)
             GROUP BY m.id
             ORDER BY "hasActivePoint", m.member_since DESC NULLS LAST, m.identifier
@@ -132,6 +138,56 @@ export const markInvalidNoticeSent = async (pointIds) => {
             SET invalid_notice_sent_at = NOW()
             WHERE id = ANY($1::bigint[]) AND status = 'INVALID'
         `, [pointIds]);
+    } finally {
+        sql.release();
+    }
+};
+
+/**
+ * Nicht aktive Zaehlpunkte, die der Vorstand als nicht mehr relevant
+ * markiert hat (notifications_muted_at, Migration 0045): keine
+ * Wochenmeldung, keine Erinnerung, kein Anschreiben. Wird ein solcher
+ * Zaehlpunkt doch noch aktiv, zaehlt die Markierung nicht mehr.
+ */
+export const getMutedPoints = async () => {
+    const sql = await middlewareDbConnection();
+    try {
+        const result = await sql.query(`
+            SELECT
+                mp.id,
+                mp.identifier,
+                mp.type,
+                mp.status,
+                mp.notifications_muted_at AS "mutedAt",
+                m.identifier AS "memberNumber",
+                m.name
+            FROM members_measurementpoint mp
+            JOIN members_member m ON m.id = mp.member_id
+            WHERE mp.notifications_muted_at IS NOT NULL
+            AND mp.status <> 'ACTIVE'
+            ORDER BY mp.notifications_muted_at DESC, mp.identifier
+        `);
+        return result.rows;
+    } finally {
+        sql.release();
+    }
+};
+
+/**
+ * Zaehlpunkt als nicht mehr relevant markieren oder wieder aufnehmen.
+ * @param {number} pointId  members_measurementpoint.id
+ * @param {boolean} muted
+ * @returns {Promise<boolean>} false, wenn es den Zaehlpunkt nicht gibt
+ */
+export const setPointMuted = async (pointId, muted) => {
+    const sql = await middlewareDbConnection();
+    try {
+        const result = await sql.query(`
+            UPDATE members_measurementpoint
+            SET notifications_muted_at = CASE WHEN $2::boolean THEN NOW() ELSE NULL END
+            WHERE id = $1::bigint
+        `, [pointId, muted]);
+        return (result.rowCount ?? 0) > 0;
     } finally {
         sql.release();
     }

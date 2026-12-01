@@ -1,5 +1,5 @@
 import { fail } from "@sveltejs/kit";
-import { getMembersWithInvalidPoints, markInvalidNoticeSent } from "$lib/server/db/members/memberChecks";
+import { getMembersWithInvalidPoints, getMutedPoints, markInvalidNoticeSent, setPointMuted } from "$lib/server/db/members/memberChecks";
 import { buildInvalidPointNotice } from "$lib/server/mail/reminders/invalidPointNoticeContent.js";
 import { relayMemberNotice } from "$lib/server/mail/smtp";
 
@@ -13,6 +13,9 @@ import { relayMemberNotice } from "$lib/server/mail/smtp";
 export async function load() {
     const members = await getMembersWithInvalidPoints();
     return {
+        // als nicht mehr relevant markiert: keine Wochenmeldung, keine
+        // Erinnerung, kein Anschreiben (setPointMuted)
+        muted: await getMutedPoints(),
         members: members.map((member) => {
             const notice = buildInvalidPointNotice(member);
             const sentDates = member.points.map((p) => p.noticeSentAt).filter(Boolean).sort();
@@ -22,7 +25,7 @@ export async function load() {
                 email: (member.email ?? "").trim(),
                 memberSince: member.memberSince,
                 hasActivePoint: member.hasActivePoint,
-                points: member.points.map((p) => ({ identifier: p.identifier, type: p.type })),
+                points: member.points.map((p) => ({ id: p.id, identifier: p.identifier, type: p.type })),
                 // juengster Versand; ein spaeter dazugekommener Zaehlpunkt ist noch offen
                 noticeSentAt: sentDates.at(-1) ?? null,
                 allNotified: sentDates.length === member.points.length,
@@ -33,8 +36,28 @@ export async function load() {
     };
 }
 
+/**
+ * Zaehlpunkt aus dem Formular als nicht mehr relevant markieren (true) oder
+ * wieder aufnehmen (false).
+ * @param {Request} request
+ * @param {boolean} muted
+ */
+const mutePoint = async (request, muted) => {
+    const form = await request.formData();
+    const pointId = Number(form.get("pointId"));
+    if (!Number.isInteger(pointId) || pointId <= 0) {
+        return fail(400, { memberNumber: null, error: "Ungültiger Zählpunkt." });
+    }
+    if (!(await setPointMuted(pointId, muted))) {
+        return fail(404, { memberNumber: null, error: "Diesen Zählpunkt gibt es nicht mehr." });
+    }
+    return { memberNumber: null, muted };
+};
+
 /** @type {import('./$types').Actions} */
 export const actions = {
+    mute: ({ request }) => mutePoint(request, true),
+    unmute: ({ request }) => mutePoint(request, false),
     send: async ({ request }) => {
         const form = await request.formData();
         const memberNumber = Number(form.get("memberNumber"));

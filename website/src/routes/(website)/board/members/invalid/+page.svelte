@@ -41,8 +41,22 @@
                         </p>
                         <p class="text-gray-600 dark:text-gray-400">{member.email || "keine E-Mail-Adresse hinterlegt"}</p>
                         <ul class="mt-1 font-mono">
-                            {#each member.points as point}
-                                <li>{typeLabel(point.type)}: {point.identifier}</li>
+                            {#each member.points as point (point.id)}
+                                <li class="flex flex-wrap items-baseline gap-x-3">
+                                    <span>{typeLabel(point.type)}: {point.identifier}</span>
+                                    <form
+                                        method="POST"
+                                        action="?/mute"
+                                        use:enhance={({ cancel }) => {
+                                            if (!confirm(`${point.identifier} als nicht mehr relevant markieren? Der Zählpunkt erscheint dann in keiner Meldung mehr und wird nicht mehr angeschrieben.`)) cancel();
+                                        }}
+                                    >
+                                        <input type="hidden" name="pointId" value={point.id} />
+                                        <button type="submit" class="font-sans text-xs text-gray-500 underline hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
+                                            Nicht mehr relevant
+                                        </button>
+                                    </form>
+                                </li>
                             {/each}
                         </ul>
                         {#if member.noticeSentAt}
@@ -109,10 +123,16 @@
     <p class="mb-6 text-sm text-gray-700 dark:text-gray-300">
         Vor dem Senden den Ablehnungsgrund in EEG-Faktura ansehen: ein Tippfehler neben einem
         aktiven Zählpunkt braucht kein Anschreiben, sondern wird dort gelöscht.
+        „Nicht mehr relevant“ nimmt einen Zählpunkt aus dieser Liste, aus der Wochenmeldung
+        und aus den Erinnerungen.
     </p>
 
+    {#if form?.error && form?.memberNumber === null}
+        <p class="mb-4 text-sm font-semibold text-red-700 dark:text-red-400">{form.error}</p>
+    {/if}
+
     {#if data.members.length === 0}
-        <p class="text-sm text-green-700 dark:text-green-400">Kein Zählpunkt ist abgelehnt.</p>
+        <p class="mb-8 text-sm text-green-700 dark:text-green-400">Kein offener abgelehnter Zählpunkt.</p>
     {:else}
         {#if notParticipating.length > 0}
             <Heading tag="h5" class="mb-1">Mitglied nimmt noch nicht teil ({notParticipating.length})</Heading>
@@ -122,5 +142,31 @@
             <Heading tag="h5" class="mb-1">Weiterer Zählpunkt abgelehnt, Mitglied nimmt teil ({furtherPoint.length})</Heading>
             {@render memberList(furtherPoint)}
         {/if}
+    {/if}
+
+    {#if data.muted.length > 0}
+        <details class="mb-8 text-sm text-gray-700 dark:text-gray-300">
+            <summary class="cursor-pointer font-semibold">Nicht mehr relevant ({data.muted.length})</summary>
+            <p class="mt-2">
+                Für diese Zählpunkte gibt es keine Wochenmeldung, keine Erinnerung und kein Anschreiben.
+            </p>
+            <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">
+                {#each data.muted as point (point.id)}
+                    <li class="flex flex-wrap items-baseline gap-x-3 py-2">
+                        <span>
+                            Nr. {point.memberNumber} {(point.name ?? "").trim()}:
+                            <span class="font-mono">{typeLabel(point.type)} {point.identifier}</span>
+                            ({point.status}), markiert am {formatDateTime(point.mutedAt)}
+                        </span>
+                        <form method="POST" action="?/unmute" use:enhance>
+                            <input type="hidden" name="pointId" value={point.id} />
+                            <button type="submit" class="text-xs text-gray-500 underline hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
+                                Wieder aufnehmen
+                            </button>
+                        </form>
+                    </li>
+                {/each}
+            </ul>
+        </details>
     {/if}
 </div>

@@ -215,6 +215,11 @@ class MeasurementPoint(models.Model):
     # Anschreiben "Zaehlpunkt abgelehnt" (Status INVALID), vom Vorstand je
     # Mitglied auf /board/members/invalid ausgeloest; NULL = nie verschickt
     invalid_notice_sent_at = models.DateTimeField(null=True, blank=True)
+    # Vom Vorstand als "nicht mehr relevant" markiert (/board/members/invalid):
+    # solange der Zaehlpunkt nicht aktiv ist, erscheint er in keiner
+    # Wochenmeldung mehr und bekommt weder Erinnerung noch Anschreiben.
+    # NULL = normal
+    notifications_muted_at = models.DateTimeField(null=True, blank=True)
     # Aktivierungsfenster und Tarif laut EEG-Faktura-Masterdata-Sheet
     # (Spalten aktiviert, deaktiviert, Zp. Tarifname; Import der Website)
     activated_at = models.DateField(null=True, blank=True)
