@@ -4,7 +4,8 @@ import { authorizationHandle } from "./auth";
 import { sequence } from '@sveltejs/kit/hooks';
 import cron from 'node-cron';
 import { fetchAndStoreWeatherData } from "$lib/server/db/weather/openmeteo";
-import { checkActivationReminders, sendActivationReminders } from "$lib/server/mail/reminders/memberReminders";
+import { sendActivationReminders } from "$lib/server/mail/reminders/memberReminders";
+import { sendStuckMeterPointDigest } from "$lib/server/mail/notifications/stuckMeterPoints";
 import { refreshMaterializedViewCrossoverTimes } from "$lib/server/db/energy/overview";
 import { pruneOpenhabStatusHistory } from "$lib/server/db/members/openhabStatus";
 import { sendMonthlyEnergyReports } from "$lib/server/mail/reports/monthlyEnergyReport";
@@ -69,12 +70,15 @@ export async function cronHandle({ event, resolve }) {
 			sendActivationReminders();
 		});
 
-		// checkActivationReminders
-		// every hour, call checkActivationReminders
-		cron.schedule('15 0 * * 1', () => {
+		// sendStuckMeterPointDigest
+		// Wochenmeldung an den Vorstand (Mail an info@, Kurzfassung per
+		// Signal): Zaehlpunkte, die mehr als 14 Tage nach dem Beitritt noch
+		// INIT, PENDING oder INVALID sind; montags 08:00, damit die
+		// Signal-Nachricht nicht nachts kommt
+		cron.schedule('0 8 * * 1', () => {
 			if (dev) return;
-			console.log('Runs once a week: checkActivationReminders');
-			checkActivationReminders();
+			console.log('Runs once a week: sendStuckMeterPointDigest');
+			sendStuckMeterPointDigest();
 		});
 
 		// checkSilentPlants

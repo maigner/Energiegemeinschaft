@@ -93,6 +93,25 @@
         </div>
     {/if}
 
+    {#if data.stationless.length > 0}
+        <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+            <p class="mb-1 font-semibold">
+                Mitglieder mit aktivem Zählpunkt ohne Trafostation ({data.stationless.length}).
+                Sie fehlen in der Bilanz je Trafostation auf der Karte. Die Station
+                im Django-Admin beim Mitglied eintragen.
+            </p>
+            <ul class="list-disc pl-5 font-mono">
+                {#each data.stationless as member}
+                    <li class="py-0.5">
+                        {member.memberNumber}: {member.name},
+                        {[member.street, member.hnr].filter(Boolean).join(" ")},
+                        {[member.zip, member.city].filter(Boolean).join(" ")}
+                    </li>
+                {/each}
+            </ul>
+        </div>
+    {/if}
+
     <Heading tag="h5" class="mb-2">Zählpunktliste von Netz OÖ (Podlist)</Heading>
 
     {#if podlist.latest?.status === 'error'}

@@ -1,5 +1,6 @@
 import { updateMissingMemberCoordinates } from "$lib/server/db/members/coordinates";
 import { getMembersWithPendingWelcome } from "$lib/server/db/members/member";
+import { getActiveMembersWithoutStation } from "$lib/server/db/members/memberChecks";
 import { sendWelcomeEmails } from "$lib/server/mail/notifications/memberNotifications";
 import { importMemberDataFromNextcloud } from "$lib/server/nextcloud/members/memberdata";
 import { podlistStatus } from "$lib/server/podlist";
@@ -42,6 +43,8 @@ export async function load({ fetch, params, parent, locals }) {
         conflicts,
         // Tarif, Aktivierungsdatum, Besitzwechsel (masterdataChecks.js)
         checks,
+        // Mitglieder mit aktivem Zaehlpunkt ohne Trafostation (memberChecks.js)
+        stationless: await getActiveMembersWithoutStation(),
         podlist
     }
 
